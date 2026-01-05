@@ -1,22 +1,66 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
+import { Loader2 } from "lucide-react"
 
-const bookingsData = [
-  { week: "Week 1", bookings: 15 },
-  { week: "Week 2", bookings: 22 },
-  { week: "Week 3", bookings: 18 },
-  { week: "Week 4", bookings: 28 },
-]
-
-const ratingData = [
-  { date: "1 Nov", rating: 4.6 },
-  { date: "5 Nov", rating: 4.7 },
-  { date: "8 Nov", rating: 4.8 },
-]
+interface AnalyticsData {
+  weeklyBookings: { week: string; bookings: number }[]
+  ratingTrend: { date: string; rating: string }[]
+  kpis: {
+    totalBookings: number
+    completedBookings: number
+    acceptanceRate: string
+    avgRating: string
+    totalRevenue: number
+  }
+}
 
 export default function AnalyticsPage() {
+  const [data, setData] = useState<AnalyticsData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [workerId, setWorkerId] = useState<number | null>(null)
+
+  useEffect(() => {
+    const workerData = localStorage.getItem('workerData')
+    if (workerData) {
+      const worker = JSON.parse(workerData)
+      setWorkerId(worker.id)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!workerId) return
+
+    const fetchAnalytics = async () => {
+      try {
+        const res = await fetch(`/api/dashboard/analytics?workerId=${workerId}`)
+        const analyticsData = await res.json()
+        setData(analyticsData)
+      } catch (error) {
+        console.error('Error fetching analytics:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchAnalytics()
+  }, [workerId])
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  const kpis = data?.kpis || { totalBookings: 0, completedBookings: 0, acceptanceRate: '0%', avgRating: '0.0', totalRevenue: 0 }
+  const completionRate = kpis.totalBookings > 0
+    ? Math.round((kpis.completedBookings / kpis.totalBookings) * 100)
+    : 0
+
   return (
     <div className="p-6 space-y-6">
       <div>
@@ -27,10 +71,10 @@ export default function AnalyticsPage() {
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
-          { label: "Total Bookings", value: "83", trend: "+12%" },
-          { label: "Acceptance Rate", value: "94%", trend: "+3%" },
-          { label: "Completion Rate", value: "98%", trend: "Stable" },
-          { label: "Avg. Rating", value: "4.8/5", trend: "+0.2" },
+          { label: "Total Bookings", value: kpis.totalBookings.toString(), trend: `${kpis.completedBookings} completed` },
+          { label: "Acceptance Rate", value: kpis.acceptanceRate, trend: "Based on assignments" },
+          { label: "Completion Rate", value: `${completionRate}%`, trend: "Of accepted jobs" },
+          { label: "Avg. Rating", value: `${kpis.avgRating}/5`, trend: "Customer feedback" },
         ].map((kpi, idx) => (
           <Card key={idx} className="border border-border p-4 bg-white">
             <p className="text-xs text-muted-foreground mb-1">{kpi.label}</p>
@@ -45,7 +89,7 @@ export default function AnalyticsPage() {
         <Card className="border border-border p-6 bg-white">
           <h3 className="font-semibold text-foreground mb-4">Bookings Trend</h3>
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={bookingsData}>
+            <BarChart data={data?.weeklyBookings || []}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
               <XAxis dataKey="week" stroke="#6b7280" />
               <YAxis stroke="#6b7280" />
@@ -57,17 +101,30 @@ export default function AnalyticsPage() {
 
         <Card className="border border-border p-6 bg-white">
           <h3 className="font-semibold text-foreground mb-4">Rating Progress</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={ratingData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis dataKey="date" stroke="#6b7280" />
-              <YAxis stroke="#6b7280" domain={[0, 5]} />
-              <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #e5e7eb" }} />
-              <Line type="monotone" dataKey="rating" stroke="#2563eb" dot={{ fill: "#2563eb" }} />
-            </LineChart>
-          </ResponsiveContainer>
+          {data?.ratingTrend && data.ratingTrend.length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <LineChart data={data.ratingTrend}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <XAxis dataKey="date" stroke="#6b7280" />
+                <YAxis stroke="#6b7280" domain={[0, 5]} />
+                <Tooltip contentStyle={{ backgroundColor: "#fff", border: "1px solid #e5e7eb" }} />
+                <Line type="monotone" dataKey="rating" stroke="#2563eb" dot={{ fill: "#2563eb" }} />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+              No rating data available yet
+            </div>
+          )}
         </Card>
       </div>
+
+      {/* Revenue Card */}
+      <Card className="border border-border p-6 bg-white">
+        <h3 className="font-semibold text-foreground mb-2">Total Revenue</h3>
+        <p className="text-3xl font-bold text-primary">₹{kpis.totalRevenue.toLocaleString()}</p>
+        <p className="text-sm text-muted-foreground mt-2">Lifetime earnings from completed jobs</p>
+      </Card>
     </div>
   )
 }

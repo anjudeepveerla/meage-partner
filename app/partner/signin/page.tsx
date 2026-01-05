@@ -35,11 +35,33 @@ export default function SignInPage() {
       return
     }
 
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
-      router.push("/dashboard")
-    }, 1000)
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(data.message || 'Login failed');
+        setIsLoading(false);
+        return;
+      }
+
+      // Store worker data in localStorage for session management
+      localStorage.setItem('partnerLogged', 'true');
+      localStorage.setItem('workerData', JSON.stringify(data.worker));
+
+      setIsLoading(false);
+      router.push("/partner/dashboard");
+    } catch (err) {
+      setError('An error occurred. Please try again.');
+      setIsLoading(false);
+    }
   }
 
   return (

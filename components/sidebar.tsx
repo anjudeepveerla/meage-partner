@@ -1,9 +1,9 @@
 "use client"
 
-import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Home, Clipboard, DollarSign, Calendar, Users, BarChart3, User, Bell, Power } from "lucide-react"
+import { useAuth } from "@/context/AuthContext"
 
 const menuItems = [
   { icon: Home, label: "Dashboard", href: "/partner/dashboard" },
@@ -18,13 +18,7 @@ const menuItems = [
 
 export default function Sidebar() {
   const pathname = usePathname()
-  const [isOnline, setIsOnline] = useState(true)
-
-  const handleLogout = () => {
-    localStorage.removeItem("partnerLogged")
-    localStorage.removeItem("partnerName")
-    window.location.href = "/partner/signin"
-  }
+  const { worker, logout, getInitials, getFullName, isAvailable, toggleAvailability } = useAuth()
 
   return (
     <div className="w-64 bg-white border-r border-border flex flex-col h-screen">
@@ -37,11 +31,26 @@ export default function Sidebar() {
 
         {/* Partner Info */}
         <div className="mt-4 pt-4 border-t border-border text-center">
-          <div className="w-10 h-10 bg-blue-100 rounded-full mx-auto mb-2 flex items-center justify-center">
-            <span className="text-sm font-bold text-primary">RK</span>
-          </div>
-          <p className="text-sm font-medium text-foreground">Rajesh Kumar</p>
-          <p className="text-xs text-muted-foreground mt-1">AC & Refrigeration Technician</p>
+          {worker?.photo_url ? (
+            <img
+              src={worker.photo_url}
+              alt="Profile"
+              className="w-10 h-10 rounded-full mx-auto mb-2 object-cover"
+            />
+          ) : (
+            <div className="w-10 h-10 bg-blue-100 rounded-full mx-auto mb-2 flex items-center justify-center">
+              <span className="text-sm font-bold text-primary">{getInitials()}</span>
+            </div>
+          )}
+          <p className="text-sm font-medium text-foreground">{getFullName()}</p>
+          <p className="text-xs text-muted-foreground mt-1">{worker?.worker_code || 'Partner'}</p>
+          {worker?.status && (
+            <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded ${
+              worker.status === 'Active' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+            }`}>
+              {worker.status}
+            </span>
+          )}
         </div>
       </div>
 
@@ -69,18 +78,18 @@ export default function Sidebar() {
       <div className="border-t border-border p-4 space-y-3">
         {/* Online/Offline Toggle */}
         <button
-          onClick={() => setIsOnline(!isOnline)}
+          onClick={toggleAvailability}
           className={`w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium border ${
-            isOnline ? "bg-green-50 text-green-700 border-green-200" : "bg-gray-100 text-muted-foreground border-border"
+            isAvailable ? "bg-green-50 text-green-700 border-green-200" : "bg-gray-100 text-muted-foreground border-border"
           }`}
         >
-          <div className={`w-2 h-2 rounded-full ${isOnline ? "bg-green-600" : "bg-gray-400"}`} />
-          {isOnline ? "Go Offline" : "Go Online"}
+          <div className={`w-2 h-2 rounded-full ${isAvailable ? "bg-green-600" : "bg-gray-400"}`} />
+          {isAvailable ? "Go Offline" : "Go Online"}
         </button>
 
         {/* Logout Button */}
         <button
-          onClick={handleLogout}
+          onClick={logout}
           className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-destructive border border-border hover:bg-red-50"
         >
           <Power className="w-4 h-4" />

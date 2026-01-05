@@ -1,14 +1,14 @@
 "use client"
 
-import { useState } from "react"
 import { Menu } from "lucide-react"
+import { useAuth } from "@/context/AuthContext"
 
 interface TopAppBarProps {
   onMenuClick: () => void
 }
 
 export function TopAppBar({ onMenuClick }: TopAppBarProps) {
-  const [isOnline, setIsOnline] = useState(true)
+  const { isAvailable, toggleAvailability } = useAuth()
 
   return (
     <header className="fixed top-0 left-0 right-0 z-40 bg-white border-b border-border h-16 flex items-center justify-between px-4">
@@ -23,23 +23,23 @@ export function TopAppBar({ onMenuClick }: TopAppBarProps) {
       {/* Status Toggle and Menu - grouped together */}
       <div className="flex items-center gap-2">
         <button
-          onClick={() => setIsOnline(!isOnline)}
+          onClick={toggleAvailability}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all duration-300"
-          aria-label={`Toggle online status - currently ${isOnline ? "online" : "offline"}`}
+          aria-label={`Toggle online status - currently ${isAvailable ? "online" : "offline"}`}
         >
           {/* Glowing dot indicator */}
           <div
             className={`w-2 h-2 rounded-full transition-all duration-300 ${
-              isOnline ? "bg-green-500 shadow-lg shadow-green-500/50" : "bg-red-500 shadow-lg shadow-red-500/50"
+              isAvailable ? "bg-green-500 shadow-lg shadow-green-500/50" : "bg-red-500 shadow-lg shadow-red-500/50"
             }`}
           />
           {/* Status text with color */}
           <span
             className={`text-xs font-semibold transition-colors duration-300 ${
-              isOnline ? "text-green-600" : "text-red-600"
+              isAvailable ? "text-green-600" : "text-red-600"
             }`}
           >
-            {isOnline ? "Online" : "Offline"}
+            {isAvailable ? "Online" : "Offline"}
           </span>
         </button>
 

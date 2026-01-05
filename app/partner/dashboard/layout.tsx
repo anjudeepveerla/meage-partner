@@ -1,11 +1,11 @@
 "use client"
 
 import type React from "react"
-
 import { useEffect, useState } from "react"
 import { redirect } from "next/navigation"
 import Sidebar from "@/components/sidebar"
 import TopBar from "@/components/topbar"
+import { AuthProvider } from "@/context/AuthContext"
 
 export default function DashboardLayout({
   children,
@@ -29,12 +29,14 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="flex h-screen bg-background">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar />
-        <main className="flex-1 overflow-auto">{children}</main>
+    <AuthProvider>
+      <div className="flex h-screen bg-background">
+        <Sidebar />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <TopBar />
+          <main className="flex-1 overflow-auto">{children}</main>
+        </div>
       </div>
-    </div>
+    </AuthProvider>
   )
 }
